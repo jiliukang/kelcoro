@@ -134,12 +134,4 @@ struct this_thread_executor_t {
 };
 constexpr inline this_thread_executor_t this_thread_executor;
 
-struct new_thread_executor_t {
-  static void attach(task_node* node) {
-    std::thread([node]() mutable { node->task.resume(); }).detach();
-  }
-};
-
-constexpr inline new_thread_executor_t new_thread_executor;
-
 }  // namespace dd

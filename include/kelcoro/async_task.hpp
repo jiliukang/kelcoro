@@ -47,7 +47,7 @@ struct async_task_promise : return_block<Result> {
     bool await_suspend(std::coroutine_handle<async_task_promise> handle) const noexcept {
       auto& p = handle.promise();
       p.ready.exchange(true, std::memory_order::acq_rel);
-      p.ready.notify_one();
+      p.ready.store(true, std::memory_order::release);
       // continue and destroy if ref count == 0
       bool im_last_owner = p.ref_count.fetch_sub(1, std::memory_order::acq_rel) == 1;
       return !im_last_owner;
@@ -96,7 +96,10 @@ struct KELCORO_ELIDE_CTX async_task : enable_resource_deduction {
   // postcondition: if !empty(), then coroutine suspended and value produced
   void wait() const noexcept {
     if (!empty())
-      handle.promise().ready.wait(false, std::memory_order::acquire);
+      // handle.promise().ready.wait(false, std::memory_order::acquire);
+    while (!handle.promise().ready.load(std::memory_order_acquire)) {
+      // 单核测试自旋等待
+    }
   }
   // returns true if 'get' is callable and will return immedially without wait
   bool ready() const noexcept {
